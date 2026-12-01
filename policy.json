@@ -1,0 +1,15 @@
+{
+  "policy_version": "2026.11-retail-il-v2",
+  "effective_date": "2026-11-01",
+  "max_dti_ratio": 0.36,
+  "hard_max_dti_ratio": 0.48,
+  "include_rent_in_dti": false,
+  "max_total_obligation_ratio": 0.85,
+  "min_disposable_income_ils": 2000.0,
+  "salary_discrepancy_threshold_ils": 500.0,
+  "salary_discrepancy_threshold_pct": 0.05,
+  "min_seniority_years": 1.0,
+  "nsf_knockout_type": "SOFT",
+  "max_nsf_for_manual_review": 1,
+  "min_extraction_confidence": 0.80
+}

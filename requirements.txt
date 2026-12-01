@@ -1,0 +1,10 @@
+langgraph>=0.2.50
+langgraph-checkpoint-sqlite>=2.0.0
+pydantic>=2.7.0
+google-genai>=1.0.0
+streamlit>=1.38.0
+python-dotenv>=1.0.1
+Pillow>=10.3.0
+python-bidi>=0.6.0
+pypdf>=4.2.0
+pytest>=8.2.0

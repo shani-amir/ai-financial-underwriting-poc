@@ -1,0 +1,42 @@
+{
+  "case_name": "דניאל לוי — ליסינג פרטי (החזר מבוקש 2,450 ₪)",
+  "default_requested_lease_ils": 2450.0,
+  "documents": [
+    {
+      "png": "payslip_daniel_levy.png",
+      "txt": "payslip_daniel_levy.txt",
+      "pii_boxes": [
+        [
+          211,
+          120,
+          309,
+          139
+        ],
+        [
+          769,
+          120,
+          842,
+          139
+        ]
+      ]
+    },
+    {
+      "png": "bank_daniel_levy.png",
+      "txt": "bank_daniel_levy.txt",
+      "pii_boxes": [
+        [
+          216,
+          116,
+          284,
+          135
+        ],
+        [
+          780,
+          116,
+          853,
+          135
+        ]
+      ]
+    }
+  ]
+}

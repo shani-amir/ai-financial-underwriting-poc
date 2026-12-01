@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>חיתום פיננסי מבוסס AI | ארכיטקטורה ו-Vertical Slice</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-light: #263349;
+    --border: #334155;
+    --primary: #38bdf8;
+    --accent: #34d399;
+    --warn: #fbbf24;
+    --purple: #a78bfa;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .deck {
+    flex: 1;
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+  .slide {
+    display: none;
+    height: 100%;
+    padding: 32px 52px 62px;
+    flex-direction: column;
+    justify-content: space-between;
+    animation: fadeIn 0.25s ease;
+  }
+  .slide.active { display: flex; }
+  @keyframes fadeIn {
+    from { opacity: 0.4; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .tag {
+    background: rgba(56, 189, 248, 0.14);
+    color: var(--primary);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  h1 { font-size: 31px; font-weight: 700; color: var(--text); }
+  .subtitle { font-size: 16.5px; color: var(--muted); margin-top: 5px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 16px; flex: 1; align-items: stretch; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 16px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+  .card h3 { font-size: 18.5px; margin-bottom: 12px; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+  .card.green h3 { color: var(--accent); }
+  .card.purple h3 { color: var(--purple); }
+  .card.warn h3 { color: var(--warn); }
+  ul { list-style: none; display: flex; flex-direction: column; gap: 11px; }
+  li { font-size: 15.5px; line-height: 1.5; color: #e2e8f0; position: relative; padding-right: 18px; }
+  li::before { content: "▪"; position: absolute; right: 0; color: var(--primary); }
+  .card.green li::before { color: var(--accent); }
+  .card.warn li::before { color: var(--warn); }
+  .card.purple li::before { color: var(--purple); }
+  code {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-family: Consolas, monospace;
+    font-size: 13px;
+    color: #7dd3fc;
+    direction: ltr;
+    display: inline-block;
+  }
+
+  /* Architecture Diagram (Slide 2) - Clean LTR Flow */
+  .arch-board {
+    direction: ltr;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+    flex: 1;
+    justify-content: center;
+  }
+  .arch-flow {
+    display: grid;
+    grid-template-columns: 1fr 28px 1fr 28px 1.65fr 28px 1fr;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .flow-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--primary);
+  }
+  .lane {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    text-align: left;
+  }
+  .lane-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+  }
+  .node {
+    background: var(--surface-light);
+    border: 1px solid #475569;
+    border-radius: 10px;
+    padding: 9px 11px;
+    line-height: 1.4;
+  }
+  .node strong { display: block; font-size: 13.5px; color: #fff; margin-bottom: 3px; }
+  .node .he { direction: rtl; text-align: right; display: block; color: #cbd5e1; font-size: 12.5px; }
+  .node.det { border-left: 4px solid var(--accent); }
+  .node.ai { border-left: 4px solid var(--primary); }
+  .node.hitl { border-left: 4px solid var(--warn); background: rgba(251, 191, 36, 0.08); }
+
+  .return-loop {
+    background: rgba(30, 41, 59, 0.85);
+    border: 1px dashed #64748b;
+    border-radius: 12px;
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .loop-step {
+    font-size: 13px;
+    color: #e2e8f0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .loop-badge {
+    background: rgba(251, 191, 36, 0.16);
+    color: var(--warn);
+    border: 1px solid rgba(251, 191, 36, 0.4);
+    padding: 2px 9px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 12px;
+  }
+
+  .pill-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-top: 10px;
+  }
+  .pill {
+    background: rgba(30, 41, 59, 0.9);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-size: 13.5px;
+    color: #cbd5e1;
+  }
+  .pill strong { color: var(--accent); }
+
+  .footer {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 46px;
+    background: rgba(15, 23, 42, 0.95);
+    border-top: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .nav-btns button {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 5px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-right: 6px;
+    font-size: 13px;
+  }
+  .nav-btns button:hover { border-color: var(--primary); }
+</style>
+</head>
+<body>
+
+<div class="deck">
+
+  <!-- SLIDE 1 -->
+  <section class="slide active">
+    <div>
+      <div class="header">
+        <div>
+          <h1>מערכת AI לחיתום פיננסי בעסקאות ליסינג</h1>
+          <div class="subtitle">ארכיטקטורה ארגונית מלאה + Vertical Slice עובד מקצה לקצה</div>
+        </div>
+        <span class="tag">1 / 4 • האתגר והתזה ההנדסית</span>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>האתגר העסקי (צוואר הבקבוק הקיים)</h3>
+        <ul>
+          <li><strong>ריבוי פורמטים ומסמכים בעברית:</strong> תלושי שכר, דפי עו"ש של 3 חודשים, ריכוזי יתרות (B2C) ודוחות כספיים / מאזני בוחן (B2B).</li>
+          <li><strong>עבודת הצלבה ידנית איטית:</strong> בדיקת התאמה בין הנטו בתלוש להפקדות בפועל בעו"ש, זיהוי התחייבויות חוזרות (שכ"ד, הלוואות) ואיתור אירועי אכ"מ.</li>
+          <li><strong>סיכון אשראי ורגולציה:</strong> חוסר עקביות בבדיקות סף וצורך בתיעוד מלא (<code>Audit Trail</code>) לכל החלטה.</li>
+        </ul>
+      </div>
+
+      <div class="card green">
+        <h3>התזה הארכיטקטונית: Separation of Concerns</h3>
+        <ul>
+          <li><strong>Hybrid Document AI + Multimodal LLM:</strong> סיווג מבוסס תוכן, חילוץ מובנה (<code>Pydantic</code>), וציון ביטחון + <code>Bounding Boxes</code> לאימות מיידי.</li>
+          <li><strong>אפס מתמטיקה ב-LLM:</strong> 100% מחישובי ה-<code>DTI</code>, התזרים הפנוי, הצלבת המסמכים וחוקי הפסילה רצים בקוד Python דטרמיניסטי (<code>Policy-as-Code</code>).</li>
+          <li><strong>LangGraph Stateful HITL:</strong> ניסוח תקציר מנומק ועצירת תהליך אמיתית (<code>interrupt / resume</code>) לאישור חתם אנושי.</li>
+          <li><strong>Enterprise-Ready Integrations:</strong> מוטמע בתוך Salesforce לחתם, ומנותק צימוד (<code>Decoupled</code>) מול תפנית.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="pill-bar">
+      <div class="pill"><strong>תוצר ההדגמה:</strong> Vertical Slice חי על מסמכים בעברית</div>
+      <div class="pill"><strong>אבטחת מידע:</strong> Private VNet / ZDR + Deterministic PII Masking</div>
+      <div class="pill"><strong>ערך עסקי:</strong> קיצור זמן טיפול בתיק מ-35 דק' ל-3 דק'</div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2 -->
+  <section class="slide">
+    <div>
+      <div class="header">
+        <div>
+          <h1>ארכיטקטורת המערכת מקצה לקצה</h1>
+          <div class="subtitle">Event-Driven Ingestion • Hybrid Extraction • Deterministic Engine • LangGraph HITL</div>
+        </div>
+        <span class="tag">2 / 4 • ארכיטקטורה טכנולוגית</span>
+      </div>
+    </div>
+
+    <div class="arch-board">
+      <div class="arch-flow">
+
+        <!-- Stage 1 -->
+        <div class="lane">
+          <div class="lane-title" style="color: var(--primary);">1. Salesforce (CRM)</div>
+          <div class="node ai">
+            <strong>Docs Uploaded Event</strong>
+            <span class="he">העלאת מסמכים מפעילה Flow / Platform Event אסינכרוני</span>
+          </div>
+          <div class="node hitl" style="margin-top:auto;">
+            <strong>Underwriter LWC (UI)</strong>
+            <span class="he">מסך צד-לצד בתוך התיק: מסמך מודגש, תקציר וכפתור אישור</span>
+          </div>
+        </div>
+
+        <div class="flow-arrow">➔</div>
+
+        <!-- Stage 2 -->
+        <div class="lane">
+          <div class="lane-title" style="color: var(--purple);">2. Async Ingestion</div>
+          <div class="node">
+            <strong>Encrypted Blob Storage</strong>
+            <span class="he">שמירת מסמכים וגישה דרך SAS / Pre-signed URL</span>
+          </div>
+          <div class="node">
+            <strong>Message Queue</strong>
+            <span class="he">Service Bus / SQS לספיגת עומסים</span>
+          </div>
+          <div class="node" style="margin-top:auto;">
+            <strong>State Checkpointer DB</strong>
+            <span class="he">שמירת מצב לפי <code>thread_id</code> (תומך בהשלמת מסמכים)</span>
+          </div>
+        </div>
+
+        <div class="flow-arrow">➔</div>
+
+        <!-- Stage 3 -->
+        <div class="lane" style="border-color: rgba(56, 189, 248, 0.45);">
+          <div class="lane-title" style="color: #fff;">3. LangGraph Workflow (Private VNet / ZDR)</div>
+          <div class="node ai">
+            <strong>1. Content Classifier & Completeness</strong>
+            <span class="he">זיהוי סוג מסמך לפי תוכן והתראה מוקדמת על חוסרים</span>
+          </div>
+          <div class="node ai">
+            <strong>2. Hybrid Extraction (Doc AI + LLM)</strong>
+            <span class="he">חילוץ ל-Pydantic Schema + ציון ביטחון + Bounding Boxes</span>
+          </div>
+          <div class="node det">
+            <strong>3. PII Masking & Deterministic Rules</strong>
+            <span class="he">מיסוך מזהים • חישוב DTI • הצלבת תלוש-עו"ש • חוקי אכ"מ</span>
+          </div>
+          <div class="node hitl">
+            <strong>4. Grounded Memo ➔ HITL interrupt()</strong>
+            <span class="he">ניסוח המלצה מנומקת והקפאת הגרף לאישור חתם</span>
+          </div>
+        </div>
+
+        <div class="flow-arrow">➔</div>
+
+        <!-- Stage 4 -->
+        <div class="lane">
+          <div class="lane-title" style="color: var(--accent);">4. Tafnit (Core ERP)</div>
+          <div class="node det">
+            <strong>Decoupled Adapter Layer</strong>
+            <span class="he">מבודד את מערכת הליבה משינויי API ועומסים</span>
+          </div>
+          <div class="node">
+            <strong>Enrichment (Read)</strong>
+            <span class="he">שליפת חשיפה קיימת ומוסר תשלומים לפני החלטה</span>
+          </div>
+          <div class="node det" style="margin-top:auto;">
+            <strong>Async Outbox + DLQ</strong>
+            <span class="he">פתיחת מסגרת מאושרת בלבד עם Idempotency Key</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Bottom Return Loop -->
+      <div class="return-loop">
+        <span class="loop-badge">HITL & COMMIT LOOP</span>
+        <div class="loop-step">1. <code>interrupt()</code> pushes memo to Salesforce LWC</div>
+        <span style="color:var(--warn);">➔</span>
+        <div class="loop-step">2. Underwriter approves ➔ Webhook triggers <code>Command(resume)</code></div>
+        <span style="color:var(--accent);">➔</span>
+        <div class="loop-step">3. REST <code>PATCH</code> (Salesforce) + Idempotent Outbox Event (Tafnit)</div>
+      </div>
+    </div>
+
+    <div class="pill-bar">
+      <div class="pill"><strong>Privacy:</strong> Zero Data Retention (ZDR) + מיסוך PII לפני ניסוח</div>
+      <div class="pill"><strong>Resilience:</strong> Timeouts, Retries, ו-Model Fallback Chain</div>
+      <div class="pill"><strong>Explainability:</strong> Visual Source Grounding (<code>BBox</code> על המסמך)</div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3 -->
+  <section class="slide">
+    <div>
+      <div class="header">
+        <div>
+          <h1>אסטרטגיית התממשקות: Salesforce ותפנית</h1>
+          <div class="subtitle">הפרדה בין שכבת החוויה של החתם (CRM) לבין מערכת הליבה הכספית (ERP)</div>
+        </div>
+        <span class="tag">3 / 4 • אינטגרציות Enterprise</span>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Salesforce — שכבת ה-CRM וחוויית החתם</h3>
+        <ul>
+          <li><strong>Event-Driven Trigger:</strong> העלאת קבצים ל-<code>Opportunity / Case</code> מפעילה <code>Salesforce Flow / Platform Event</code> הדוחף משימה לתור עם מצביע מאובטח לקובץ (ללא העברת קבצים כבדים ב-Payload).</li>
+          <li><strong>Zero Context Switching (LWC):</strong> החתם לא עובר למערכת חיצונית — תוצאות החיתום, תצוגת הצד-לצד של המסמך המודגש וכפתורי האישור מוטמעים כ-<code>Lightning Web Component</code> בתוך Salesforce.</li>
+          <li><strong>Write-Back & Audit Trail:</strong> אישור החתם שולח Webhook שמעיר את LangGraph (<code>resume</code>) ומעדכן דרך <code>OAuth 2.0 + REST PATCH</code> את סטטוס התיק יחד עם <code>Audit_Trail__c</code> (גרסת מודל, פרומפט, מדיניות ומאשר).</li>
+        </ul>
+      </div>
+
+      <div class="card green">
+        <h3>תפנית — מערכת הליבה התפעולית והפיננסית</h3>
+        <ul>
+          <li><strong>Decoupled Architecture:</strong> לעולם לא מחברים סוכן AI ישירות ל-ERP. העבודה מתבצעת דרך <code>Integration Adapter</code> ייעודי שמגן על תפנית מפני עומסים ומבודד שינויי API.</li>
+          <li><strong>Enrichment לפני החלטה (Read):</strong> שליפת חשיפת אשראי קיימת של הלקוח והיסטוריית עסקאות ליסינג (דרך API של תפנית או Read-Only View / DWH) להזנה למנוע החוקים.</li>
+          <li><strong>Idempotent Commit אחרי אישור (Write):</strong> רק לאחר אישור החתם ב-HITL, נדחפת הודעה לתור אסינכרוני (<code>Outbox + Dead-Letter Queue</code>) עם <code>idempotency_key</code> ייחודי — למניעת פתיחת מסגרת כפולה במקרה של Timeout או Retry.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4 -->
+  <section class="slide">
+    <div>
+      <div class="header">
+        <div>
+          <h1>מ-POC לפרודקשן ארגוני (Production Readiness)</h1>
+          <div class="subtitle">איך מעלים מערכת חיתום פיננסית לאוויר בצורה בטוחה, מדידה וסקלבילית</div>
+        </div>
+        <span class="tag">4 / 4 • איכות, בקרה ו-Roadmap</span>
+      </div>
+    </div>
+
+    <div class="grid-4" style="flex:1;">
+      <div class="card">
+        <h3>1. Golden Dataset & Evals</h3>
+        <ul>
+          <li>סט בדיקה של 50–100 תיקים מותממים מכל הבנקים בישראל.</li>
+          <li>מדידת <code>Field-Level Exact Match</code> על סכומים ומספרים (אפס סובלנות לטעויות ספרה).</li>
+          <li>הרצת <code>Regression Evals</code> אוטומטיים ב-CI לפני כל שינוי מודל או פרומפט.</li>
+        </ul>
+      </div>
+
+      <div class="card warn">
+        <h3>2. Shadow Mode Rollout</h3>
+        <ul>
+          <li>חודש ראשון בהרצה מקבילה לחתמים ללא השפעה על החלטת אמת.</li>
+          <li>מדידת <code>Decision Agreement Rate</code> וזיהוי מקרי קצה לפני מעבר ל-Production.</li>
+          <li>הוכחת ROI מדיד בזמן טיפול לתיק.</li>
+        </ul>
+      </div>
+
+      <div class="card purple">
+        <h3>3. Snowflake & LLMOps</h3>
+        <ul>
+          <li>הזרמת <code>PII-Free Audit Trail</code> ל-<strong>Snowflake</strong> לניטור <code>Override Rate</code>, <code>Model Drift</code>, ו-ROI.</li>
+          <li>הצלבת דגלי סיכון מול היסטוריית פיגורים מתפנית לטיוב מדיניות האשראי.</li>
+          <li><strong>Model Tiering:</strong> מודל מהיר (<code>Flash</code>) ב-85% מהמקרים + Escalation רק ב-<code>Confidence &lt; 0.85</code>.</li>
+        </ul>
+      </div>
+
+      <div class="card green">
+        <h3>4. הרחבה מ-B2C ל-B2B</h3>
+        <ul>
+          <li>שלד ה-Pipeline וה-LangGraph נשארים זהים לחלוטין.</li>
+          <li>הוספת <code>Pluggable Schemas</code> וערכות חוקים לדוחות כספיים, מאזן בוחן ושומות מס.</li>
+          <li>ממשק עתידי לנתוני אשראי (BDI).</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="pill-bar">
+      <div class="pill"><strong>השורה התחתונה:</strong> החתם נשאר במרכז ההחלטה — ה-AI מסיר 90% מהעבודה הידנית</div>
+      <div class="pill"><strong>אבטחה ורגולציה:</strong> שקיפות מלאה, ZDR, ו-Audit Trail לכל תיק</div>
+      <div class="pill"><strong>מוכנות ליישום:</strong> ארכיטקטורה מודולרית שצומחת מ-POC למוצר</div>
+    </div>
+  </section>
+
+</div>
+
+<div class="footer">
+  <div>חיתום פיננסי מבוסס AI • משימת מיון מפתח ומיישם AI</div>
+  <div id="counter">שקף 1 מתוך 4</div>
+  <div class="nav-btns">
+    <button onclick="prev()">הקודם ➔</button>
+    <button onclick="next()">⬅ הבא</button>
+  </div>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const counter = document.getElementById('counter');
+  let idx = 0;
+  function show(i) {
+    idx = (i + slides.length) % slides.length;
+    slides.forEach((s, k) => s.classList.toggle('active', k === idx));
+    counter.textContent = `שקף ${idx + 1} מתוך ${slides.length}`;
+  }
+  function next() { show(idx + 1); }
+  function prev() { show(idx - 1); }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === ' ' || e.key === 'PageDown') next();
+    if (e.key === 'ArrowRight' || e.key === 'PageUp') prev();
+  });
+</script>
+</body>
+</html>
